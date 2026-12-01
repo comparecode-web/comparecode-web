@@ -9,6 +9,8 @@
 /coverage
 /.next/
 /.playwright-mcp/
+/playwright-report/
+/test-results/
 /.venv/
 /out/
 /build

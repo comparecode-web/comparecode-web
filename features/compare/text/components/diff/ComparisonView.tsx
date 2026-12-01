@@ -224,7 +224,7 @@ export function ComparisonView({ onImport }: { onImport: (side: "left" | "right"
   const isStale = isComparisonStale(comparisonResult, leftText, rightText);
   const staleMessage = !isStale ? null : !settings.isRealtimeCompareEnabled
     ? "The comparison is out of date."
-    : isLiveUpdatePaused ? "Live input editor is paused because the comparison is large." : null;
+    : isLiveUpdatePaused ? "Live input editor is paused. Update the comparison to resume." : null;
 
   return (
     <div className={cn("flex w-full min-h-0 flex-col bg-bg-primary relative", !hideBody && "h-full")}>

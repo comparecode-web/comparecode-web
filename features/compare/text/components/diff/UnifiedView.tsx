@@ -71,7 +71,7 @@ export function UnifiedView({ syntax }: { syntax: { left: SyntaxLine[] | null; r
   const virtualItems = unifiedVirtualizer.getVirtualItems();
 
   return (
-    <div id="diff-scroll-area" className="flex-1 min-h-0 overflow-auto custom-scrollbar pb-2" ref={unifiedScrollRef} style={customStyles}>
+    <div id="diff-scroll-area" className="flex-1 min-h-0 overflow-auto overscroll-y-contain custom-scrollbar pb-2" ref={unifiedScrollRef} style={customStyles}>
       <div className={cn("relative pr-0 sm:pr-6", containerWidthClass)} style={{ height: `${unifiedVirtualizer.getTotalSize()}px`, ...minWidthStyle }}>
         <DiffSurfaceLayer target="row" surfaces={buildDiffSurfaces(virtualItems, (index) => getSelectedBlockSurface(rows[index], true))} />
         <DiffSurfaceLayer target="unified-line" surfaces={buildDiffSurfaces(virtualItems, (index) => {

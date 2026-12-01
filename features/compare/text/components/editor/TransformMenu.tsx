@@ -1,12 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { MdAutoFixHigh, MdCheck } from "react-icons/md";
 import { IconButton } from "@/components/ui/IconButton";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { DialogHeader } from "@/components/ui/DialogHeader";
+import { FormField } from "@/components/ui/FormField";
+import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { MenuItem, PopoverMenu } from "@/components/ui/PopoverMenu";
 import { TEXT_TRANSFORMS, TextTransformId } from "@/features/compare/text/services/transforms/textTransforms";
 import type { TransformRun, TransformSide, TransformTarget } from "@/features/compare/text/hooks/useTextTransforms";
-import { formatJson, minifyJson, sortJsonKeys } from "@/features/compare/text/services/transforms/jsonFormat";
+import { formatJson, minifyJson, sortJsonKeys, type JsonIndent } from "@/features/compare/text/services/transforms/jsonFormat";
+import { formatXml } from "@/features/compare/text/services/transforms/xmlFormat";
 
 export interface TransformOption {
   id: string;
@@ -22,11 +29,8 @@ export const TRANSFORM_GROUPS: TransformOption[][] = [[
   textOption("join-lines", "Replace line breaks with spaces"),
   textOption("trim-whitespace", "Trim whitespace")
 ], [
-  { id: "json-2", label: "Format JSON (2 spaces)", run: (text) => formatJson(text, "2") },
-  { id: "json-4", label: "Format JSON (4 spaces)", run: (text) => formatJson(text, "4") },
-  { id: "json-tab", label: "Format JSON (tabs)", run: (text) => formatJson(text, "tab") },
-  { id: "json-minify", label: "Minify JSON", run: minifyJson },
-  { id: "json-sort", label: "Sort JSON keys", run: sortJsonKeys }
+  { id: "json", label: "Format JSON", run: (text) => formatJson(text, "2") },
+  { id: "xml", label: "Format XML", run: formatXml }
 ]];
 
 interface TransformMenuProps {
@@ -41,6 +45,13 @@ export function TransformMenu({ side, label, disabled = false, onTransform, clas
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [applyToBoth, setApplyToBoth] = useState(false);
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+  const [indent, setIndent] = useState<JsonIndent>("2");
+  const titleId = useId();
+  const runAdvanced = (run: TransformRun) => {
+    flushSync(() => setIsAdvancedOpen(false));
+    onTransform(applyToBoth ? "both" : side, run);
+  };
 
   return (
     <div className={className}>
@@ -59,6 +70,11 @@ export function TransformMenu({ side, label, disabled = false, onTransform, clas
                 {option.label}
               </MenuItem>
             ))}
+            {index === 1 && <MenuItem onClick={() => {
+              setIsOpen(false);
+              triggerRef.current?.focus();
+              setIsAdvancedOpen(true);
+            }}>Advanced JSON...</MenuItem>}
           </div>
         ))}
         <div className="mt-1 border-t border-border-default pt-1">
@@ -68,6 +84,22 @@ export function TransformMenu({ side, label, disabled = false, onTransform, clas
           </MenuItem>
         </div>
       </PopoverMenu>
+      <Dialog open={isAdvancedOpen} onOpenChange={setIsAdvancedOpen} aria-labelledby={titleId}>
+        <DialogHeader title="Advanced JSON" titleId={titleId} onClose={() => setIsAdvancedOpen(false)} />
+        <div className="space-y-4 p-4">
+          <p className="text-sm text-text-secondary">{applyToBoth ? "Apply to both sides." : `Apply to ${label.toLowerCase()} text.`}</p>
+          <FormField label="Indentation">
+            {field => <SelectDropdown {...field} value={indent} onChange={setIndent} options={[
+              { value: "2", label: "2 spaces" }, { value: "4", label: "4 spaces" }, { value: "tab", label: "Tabs" }
+            ]} />}
+          </FormField>
+          <Button className="w-full" onClick={() => runAdvanced(text => formatJson(text, indent))}>Format JSON</Button>
+          <div className="flex flex-wrap gap-2 border-t border-border-default pt-4">
+            <Button variant="outline" onClick={() => runAdvanced(minifyJson)}>Minify JSON</Button>
+            <Button variant="outline" onClick={() => runAdvanced(sortJsonKeys)}>Sort JSON keys</Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

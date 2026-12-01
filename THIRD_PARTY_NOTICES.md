@@ -10,6 +10,8 @@ The notices cover application libraries and their transitive dependencies, Next.
 
 The Markdown image export uses the MIT-licensed `modern-screenshot` package, which has no dependencies of its own.
 
+Browser regression tests use `@playwright/test`, `playwright` and `playwright-core` under Apache-2.0 as development tools. Their packages retain Microsoft's copyright and the notice for code derived from Puppeteer. These test tools are not included in the deployed browser application.
+
 The local QR generator uses the MIT-licensed `qrcode` package. Its newly introduced package closure, including the PNG encoder, command-line utilities shipped by the package, and TypeScript declarations, is listed in the license text with its copyright notices and MIT or ISC terms.
 
 The QR scanner uses the MIT-licensed `zxing-wasm` package. Its reader WebAssembly file contains the Apache-2.0 zxing-cpp library and binding code, stb_image under its MIT option, and the Emscripten runtime under its MIT option. These, plus the package's type-only dependencies `type-fest` and `@types/emscripten`, are listed in the license text. The barcode writer and its BSD-licensed zint code are not used.
