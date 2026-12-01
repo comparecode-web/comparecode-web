@@ -9,6 +9,8 @@ import { useEditorUIStore } from "@/features/compare/text/store/useTextUIStore";
 import { BlockType } from "@/features/compare/text/types/diff";
 import { MergeDirection } from "@/types/ui";
 import { getLiveUpdateDelay, isComparisonStale, LIVE_UPDATE_SIZE_LIMIT, useRealtimeCompare } from "../useRealtimeCompare";
+import { useTextTransforms } from "../useTextTransforms";
+import { useTextCompareActions } from "../useTextCompareActions";
 
 const LEFT = ["a", "x1", "b", "c", "d", "e", "x2", "f"].join("\n");
 const RIGHT = ["a", "y1", "b", "c", "d", "e", "y2", "f"].join("\n");
@@ -63,6 +65,26 @@ describe("live update", () => {
     expect(useEditorStore.getState().comparisonResult!.sourceTexts!.original).toBe(LEFT);
     act(() => { vi.advanceTimersByTime(100); });
     expect(useEditorStore.getState().comparisonResult!.sourceTexts!.original).toBe(LEFT + "123");
+  });
+
+  it("keeps transformed input stale until an explicit comparison and then resumes live typing", async () => {
+    const textareas = { left: { current: null }, right: { current: null } };
+    const { result } = renderHook(() => {
+      useRealtimeCompare();
+      return { transform: useTextTransforms(textareas), actions: useTextCompareActions() };
+    });
+    startComparison();
+    const previous = useEditorStore.getState().comparisonResult;
+    act(() => result.current.transform("left", text => text.toUpperCase()));
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(useEditorStore.getState().comparisonResult).toBe(previous);
+    expect(useEditorUIStore.getState().isLiveUpdatePaused).toBe(true);
+    await act(async () => { await result.current.actions.executeCompare(useSettingsStore.getState().settings, false, true); });
+    expect(useEditorStore.getState().comparisonResult!.sourceTexts!.original).toBe(LEFT.toUpperCase());
+    expect(useEditorUIStore.getState().isLiveUpdatePaused).toBe(false);
+    act(() => useEditorStore.getState().setLeftText("typed again"));
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(useEditorStore.getState().comparisonResult!.sourceTexts!.original).toBe("typed again");
   });
 
   it("does nothing when disabled or before the first comparison", () => {

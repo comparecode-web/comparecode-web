@@ -51,6 +51,7 @@ export function useRealtimeCompare() {
         return;
       }
       const store = useEditorStore.getState();
+      if (useEditorUIStore.getState().isLiveUpdatePaused) return;
       if (!isComparisonStale(store.comparisonResult, store.leftText, store.rightText)) return;
       const startedAt = performance.now();
       store.recompute(useSettingsStore.getState().settings);

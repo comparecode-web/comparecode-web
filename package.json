@@ -10,6 +10,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:browser": "playwright test",
     "agents:sync": "node scripts/sync-claude-skills.mjs",
     "changelog:check": "node scripts/changelog.mjs check",
     "changelog:release": "node scripts/changelog.mjs release",
@@ -43,6 +44,7 @@
     "zxing-wasm": "^3.1.6"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
