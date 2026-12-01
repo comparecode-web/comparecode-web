@@ -1,7 +1,6 @@
 import { RefObject, useCallback } from "react";
 import { useEditorStore } from "@/features/compare/text/store/useTextStore";
-import { useTextCompareActions } from "@/features/compare/text/hooks/useTextCompareActions";
-import { useSettingsStore } from "@/store/useSettingsStore";
+import { useEditorUIStore } from "@/features/compare/text/store/useTextUIStore";
 import { useToastStore } from "@/store/useToastStore";
 import { TextTransformError } from "@/features/compare/text/services/transforms/textTransforms";
 
@@ -26,8 +25,6 @@ function replaceWithNativeUndo(textarea: HTMLTextAreaElement | null, next: strin
 }
 
 export function useTextTransforms(textareas: Record<TransformSide, RefObject<HTMLTextAreaElement | null>>) {
-  const { executeCompare } = useTextCompareActions();
-
   return useCallback((target: TransformTarget, transform: TransformRun) => {
     const store = useEditorStore.getState();
     const pushToast = useToastStore.getState().pushToast;
@@ -51,6 +48,7 @@ export function useTextTransforms(textareas: Record<TransformSide, RefObject<HTM
       return;
     }
     for (const warning of warnings) pushToast({ message: warning, tone: "warning", dedupeKey: warning });
+    if (store.comparisonResult) useEditorUIStore.getState().setIsLiveUpdatePaused(true);
     const fallback: TransformSide[] = [];
     for (const side of changed) {
       const value = next[side]!;
@@ -71,11 +69,10 @@ export function useTextTransforms(textareas: Record<TransformSide, RefObject<HTM
               const now = side === "left" ? latest.leftText : latest.rightText;
               if (now === next[side]) (side === "left" ? latest.setLeftText : latest.setRightText)(current[side]);
             }
-            if (useEditorStore.getState().comparisonResult) void executeCompare(useSettingsStore.getState().settings, false, true);
+            if (latest.comparisonResult) useEditorUIStore.getState().setIsLiveUpdatePaused(true);
           }
         }
       });
     }
-    if (useEditorStore.getState().comparisonResult) void executeCompare(useSettingsStore.getState().settings, false, true);
-  }, [executeCompare, textareas]);
+  }, [textareas]);
 }

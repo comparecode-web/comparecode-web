@@ -6,6 +6,24 @@ Add entries under "Unreleased" in the same commit as the change. Use the categor
 
 ## Unreleased
 
+## 2026-12-01
+
+### Added
+
+- **Text compare:** Format XML with two-space indentation while preserving mixed text, comments and CDATA.
+- **Text compare:** Input editors show line numbers that follow scrolling and word wrap.
+
+### Changed
+
+- **Text compare:** Format JSON uses two spaces, with other indentation choices, minification and key sorting in Advanced JSON.
+- **Text compare:** Transforming input and undoing a transform leave the comparison unchanged until Check it! or Update is selected, including with Live input editor enabled.
+
+### Fixed
+
+- **Text compare:** Swap stays centered between the comparison sides regardless of the Export and Clear controls.
+- **Text compare:** Scrolling past the end of a comparison or input no longer shifts the surrounding workspace when the input editor is opened or closed.
+- **Settings:** Diff color preview highlights only the changed words, leaving the shared Hello text without a word highlight.
+
 ## 2026-11-16
 
 ### Changed

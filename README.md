@@ -58,7 +58,7 @@ When contributing, keep module boundaries strict: implement module-specific chan
 1. Paste or type the original text in the left panel and the modified text in the right panel.
 2. Click **Check it!** to generate the comparison.
 3. Review highlighted differences, adjust options, and use merge controls when needed. Hide unchanged lines, turn off case sensitivity, or add ignore rules to focus on the changes that matter.
-4. Use the Transform menu above each input to normalize text or format JSON, and keep editing: turn on Live input editor to refresh the comparison as you type, or use Update when the comparison is out of date.
+4. Use the Transform menu above each input to normalize text or format JSON or XML. Transforms pause Live input editor until you compare again with Check it! or Update. Live input editor then refreshes the comparison as you type.
 5. Copy the final text back to your clipboard.
 
 ### Image Compare
@@ -100,6 +100,10 @@ To run this project locally, you need Node.js installed on your machine.
    npm run dev
    ```
 5. Open `http://localhost:3000` in your browser.
+
+### Validation
+
+Run `npm run lint`, `npm run test`, and `npm run build` for application validation. Run `npm run test:browser` for browser regressions, with Google Chrome installed. The browser suite uses isolated contexts and starts a development server on port 3107, or reuses one already running there outside CI. Close unrelated servers on that port before testing. Viewport sizes are set by individual responsive test cases.
 
 ### Deployment versions
 

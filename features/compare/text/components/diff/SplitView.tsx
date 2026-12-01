@@ -107,7 +107,7 @@ export function SplitView({ syntax }: { syntax: { left: SyntaxLine[] | null; rig
     <div className="flex flex-col h-full min-h-0 w-full relative pr-0 sm:pr-6" style={customStyles}>
       <div
         id="diff-scroll-area"
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar pb-2"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain custom-scrollbar pb-2"
         ref={scrollRef}
         onWheel={handleWheel}
       >
