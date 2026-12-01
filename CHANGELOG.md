@@ -6,6 +6,8 @@ Add entries under "Unreleased" in the same commit as the change. Use the categor
 
 ## Unreleased
 
+## 2026-12-01
+
 ### Added
 
 - **Text compare:** Format XML with two-space indentation while preserving mixed text, comments and CDATA.
