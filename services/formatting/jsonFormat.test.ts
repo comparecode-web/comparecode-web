@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatJson, JSON_INPUT_LIMIT, minifyJson, sortJsonKeys } from "./jsonFormat";
-import { TextTransformError } from "./textTransforms";
+import { TextTransformError } from "./types";
 
 const errorOf = (run: () => unknown) => {
   try {
@@ -46,6 +46,17 @@ describe("JSON formatting", () => {
   it("sorts keys recursively by code unit and keeps array order", () => {
     const result = sortJsonKeys("{\"b\":1,\"a\":{\"d\":[3,1],\"c\":true},\"B\":0,\"é\":2,\"a\":0}");
     expect(result.text).toBe("{\n  \"B\": 0,\n  \"a\": {\n    \"c\": true,\n    \"d\": [\n      3,\n      1\n    ]\n  },\n  \"a\": 0,\n  \"b\": 1,\n  \"é\": 2\n}");
+  });
+
+  it("sorts objects inside large arrays without exceeding the call argument limit", () => {
+    const source = '[' + Array(150_000).fill('0').join(',') + ',{"pear":2,"apple":1}]';
+    const result = sortJsonKeys(source).text;
+    expect(result).toContain('"apple": 1,\n    "pear": 2');
+    expect(minifyJson(result).text).toBe(source.replace('{"pear":2,"apple":1}', '{"apple":1,"pear":2}'));
+  });
+
+  it("preserves lone carriage-return line endings when formatting", () => {
+    expect(formatJson('{\r"fruit":"apple"\r}\r').text).toBe('{\r  "fruit": "apple"\r}\r');
   });
 
   it("accepts a byte order mark and keeps the source line ending style", () => {

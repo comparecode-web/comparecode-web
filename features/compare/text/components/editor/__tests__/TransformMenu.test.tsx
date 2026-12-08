@@ -9,6 +9,7 @@ import { useToastStore } from "@/store/useToastStore";
 import { ToastViewport } from "@/components/layout/ToastViewport";
 import { useTextUIStore } from "@/features/compare/text/store/useTextUIStore";
 import { useRealtimeCompare } from "@/features/compare/text/hooks/useRealtimeCompare";
+import { FORMAT_UNCHANGED_MESSAGE } from "@/services/formatting/textFormats";
 
 const executeCompare = vi.hoisted(() => vi.fn());
 vi.mock("@/features/compare/text/hooks/useTextCompareActions", () => ({ useTextCompareActions: () => ({ executeCompare }) }));
@@ -98,7 +99,8 @@ it("formats JSON, reports invalid JSON without changing the text, and warns abou
   await choose(user, "Original", "Advanced JSON...");
   await user.click(screen.getByRole("button", { name: "Minify JSON" }));
   expect(useTextStore.getState().leftText).toBe("{\"a\":1,}");
-  expect(screen.getByText("Invalid JSON at line 1, column 8: trailing commas are not allowed in JSON.")).toBeInTheDocument();
+  expect(screen.getByText(FORMAT_UNCHANGED_MESSAGE)).toBeInTheDocument();
+  expect(useToastStore.getState().activeToasts.some(toast => toast.tone === "error")).toBe(false);
 });
 
 it("keeps the main JSON formatter fixed at two spaces after an advanced choice", async () => {
@@ -114,14 +116,15 @@ it("keeps the main JSON formatter fixed at two spaces after an advanced choice",
   expect(useTextStore.getState().leftText).toBe('{\n  "a": 1\n}');
 });
 
-it("formats XML on both sides atomically and leaves both intact when one is invalid", async () => {
+it("formats XML on both sides atomically and leaves both intact when markup is unterminated", async () => {
   const user = userEvent.setup();
-  useTextStore.setState({ leftText: '<a><b/></a>', rightText: '<a>' });
+  useTextStore.setState({ leftText: '<a><b/></a>', rightText: '<fruit color="red>' });
   renderInput();
   await user.click(screen.getAllByRole("button", { name: "Transform original text" })[0]);
   await user.click(screen.getByRole("menuitem", { name: "Apply to both sides, off" }));
   await user.click(screen.getByRole("menuitem", { name: "Format XML" }));
-  expect(useTextStore.getState()).toMatchObject({ leftText: '<a><b/></a>', rightText: '<a>' });
+  expect(useTextStore.getState()).toMatchObject({ leftText: '<a><b/></a>', rightText: '<fruit color="red>' });
+  expect(useToastStore.getState().activeToasts[0]).toMatchObject({ message: FORMAT_UNCHANGED_MESSAGE, tone: "info" });
   useTextStore.getState().setRightText('<x><y/></x>');
   await choose(user, "Original", "Format XML");
   expect(useTextStore.getState()).toMatchObject({ leftText: '<a>\n  <b/>\n</a>', rightText: '<x>\n  <y/>\n</x>' });

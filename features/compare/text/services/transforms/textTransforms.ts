@@ -1,5 +1,3 @@
-export class TextTransformError extends Error {}
-
 export type TextTransformId = "lowercase" | "sort-lines" | "join-lines" | "trim-whitespace";
 
 interface LineParts {

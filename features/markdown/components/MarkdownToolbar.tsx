@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { IoMdCodeWorking } from "react-icons/io";
 import {
   MdAccountTree,
+  MdAutoFixHigh,
   MdAddAlert,
   MdAddLink,
   MdArrowDropDown,
@@ -54,11 +56,15 @@ import type { MarkdownFormatAction } from "@/features/markdown/types/markdown";
 import type { MarkdownFormatOptions } from "@/features/markdown/hooks/useMarkdownFormattingActions";
 import { markdownMermaidTemplates } from "@/features/markdown/services/markdownMermaidTemplates";
 import { MarkdownTablePicker } from "./MarkdownTablePicker";
+import { AdvancedJsonDialog } from "@/components/formatting/AdvancedJsonDialog";
+import { TEXT_FORMAT_OPTIONS } from "@/services/formatting/textFormats";
+import type { TextFormatter } from "@/services/formatting/types";
 
 export type MarkdownExportAction = "markdown" | "html" | "png" | "print" | "copyMarkdown" | "copyFormatted";
 
 interface MarkdownToolbarProps {
   onFormat: (action: MarkdownFormatAction, options?: MarkdownFormatOptions) => void;
+  onTextFormat?: (format: TextFormatter) => void;
   onUndo: () => void;
   onRedo: () => void;
   canUndo: boolean;
@@ -81,11 +87,13 @@ interface ToolbarMenuProps {
   className?: string;
   align?: "start" | "end";
   onOpen?: () => void;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
   children: (close: () => void) => ReactNode;
 }
 
-function ToolbarMenu({ title, trigger, isDisabled, variant = "ghost", className, align, onOpen, children }: ToolbarMenuProps) {
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+function ToolbarMenu({ title, trigger, isDisabled, variant = "ghost", className, align, onOpen, triggerRef: providedTriggerRef, children }: ToolbarMenuProps) {
+  const defaultTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = providedTriggerRef ?? defaultTriggerRef;
   const [isOpen, setIsOpen] = useState(false);
   const close = () => setIsOpen(false);
 
@@ -170,6 +178,7 @@ function ToolbarGroup({ children, isLast = false }: { children: ReactNode; isLas
 
 export function MarkdownToolbar({
   onFormat,
+  onTextFormat,
   onUndo,
   onRedo,
   canUndo,
@@ -185,8 +194,10 @@ export function MarkdownToolbar({
 }: MarkdownToolbarProps) {
   const modifier = useShortcutModifier();
   const tableTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const formatTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [isTableOpen, setIsTableOpen] = useState(false);
   const [headingLevel, setHeadingLevel] = useState(0);
+  const [isAdvancedJsonOpen, setIsAdvancedJsonOpen] = useState(false);
 
   const formatButton = (action: MarkdownFormatAction, title: string, icon: ReactNode) => (
     <IconButton variant="ghost" size="sm" title={title} aria-label={title.replace(/ \(.*\)$/, "")} disabled={isDisabled} onClick={() => onFormat(action)}>
@@ -195,6 +206,7 @@ export function MarkdownToolbar({
   );
 
   return (
+    <>
     <WorkspaceToolbar className="w-full min-w-0 max-w-full overflow-hidden">
       <div className="flex w-full min-w-0 max-w-full items-center gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
         <div className="flex w-max flex-nowrap items-center gap-0.5">
@@ -224,6 +236,18 @@ export function MarkdownToolbar({
             <IconButton variant="ghost" size="sm" onClick={onRedo} disabled={isDisabled || !canRedo} title="Redo" aria-label="Redo">
               <span className="text-lg"><MdRedo /></span>
             </IconButton>
+          </ToolbarGroup>
+          <ToolbarGroup>
+            <ToolbarMenu title="Format code" triggerRef={formatTriggerRef} isDisabled={isDisabled || !onTextFormat} trigger={<MdAutoFixHigh className="text-lg" aria-hidden="true" />}>
+              {close => <>
+                {TEXT_FORMAT_OPTIONS.map(option => <MenuItem key={option.id} onClick={() => { close(); onTextFormat?.(option.run); }}>{option.label}</MenuItem>)}
+                <MenuItem onClick={() => {
+                  flushSync(close);
+                  formatTriggerRef.current?.focus({ preventScroll: true });
+                  setIsAdvancedJsonOpen(true);
+                }}>Advanced JSON...</MenuItem>
+              </>}
+            </ToolbarMenu>
           </ToolbarGroup>
           <ToolbarGroup>
             <ToolbarMenu
@@ -350,5 +374,9 @@ export function MarkdownToolbar({
         </div>
       </div>
     </WorkspaceToolbar>
+    <AdvancedJsonDialog open={isAdvancedJsonOpen} onOpenChange={setIsAdvancedJsonOpen}
+      description="Apply to selected lines, the current code block or the current line."
+      onFormat={format => onTextFormat?.(format)} />
+    </>
   );
 }
