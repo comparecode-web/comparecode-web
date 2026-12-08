@@ -6,6 +6,15 @@ Add entries under "Unreleased" in the same commit as the change. Use the categor
 
 ## Unreleased
 
+### Changed
+
+- **Text compare:** XML formatting accepts recognizable markup with doubled attribute quotes, multiple roots or missing closing tags, preserving original content without repairing it or expanding entities.
+
+### Fixed
+
+- **Text compare:** XML formatting handles non-breaking spaces between elements consistently across browsers.
+- **Text compare:** JSON key sorting handles large arrays without a call stack error. JSON and XML formatting preserve lone CR line endings.
+
 ## 2026-12-01
 
 ### Added

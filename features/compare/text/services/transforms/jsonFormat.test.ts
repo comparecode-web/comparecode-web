@@ -48,6 +48,17 @@ describe("JSON formatting", () => {
     expect(result.text).toBe("{\n  \"B\": 0,\n  \"a\": {\n    \"c\": true,\n    \"d\": [\n      3,\n      1\n    ]\n  },\n  \"a\": 0,\n  \"b\": 1,\n  \"é\": 2\n}");
   });
 
+  it("sorts objects inside large arrays without exceeding the call argument limit", () => {
+    const source = '[' + Array(150_000).fill('0').join(',') + ',{"pear":2,"apple":1}]';
+    const result = sortJsonKeys(source).text;
+    expect(result).toContain('"apple": 1,\n    "pear": 2');
+    expect(minifyJson(result).text).toBe(source.replace('{"pear":2,"apple":1}', '{"apple":1,"pear":2}'));
+  });
+
+  it("preserves lone carriage-return line endings when formatting", () => {
+    expect(formatJson('{\r"fruit":"apple"\r}\r').text).toBe('{\r  "fruit": "apple"\r}\r');
+  });
+
   it("accepts a byte order mark and keeps the source line ending style", () => {
     expect(formatJson("\uFEFF{\"a\":1}").text).toBe("{\n  \"a\": 1\n}");
     expect(formatJson("{\r\n\"a\":1\r\n}\r\n").text).toBe("{\r\n  \"a\": 1\r\n}\r\n");

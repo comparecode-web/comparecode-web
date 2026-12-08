@@ -114,14 +114,14 @@ it("keeps the main JSON formatter fixed at two spaces after an advanced choice",
   expect(useTextStore.getState().leftText).toBe('{\n  "a": 1\n}');
 });
 
-it("formats XML on both sides atomically and leaves both intact when one is invalid", async () => {
+it("formats XML on both sides atomically and leaves both intact when markup is unterminated", async () => {
   const user = userEvent.setup();
-  useTextStore.setState({ leftText: '<a><b/></a>', rightText: '<a>' });
+  useTextStore.setState({ leftText: '<a><b/></a>', rightText: '<fruit color="red>' });
   renderInput();
   await user.click(screen.getAllByRole("button", { name: "Transform original text" })[0]);
   await user.click(screen.getByRole("menuitem", { name: "Apply to both sides, off" }));
   await user.click(screen.getByRole("menuitem", { name: "Format XML" }));
-  expect(useTextStore.getState()).toMatchObject({ leftText: '<a><b/></a>', rightText: '<a>' });
+  expect(useTextStore.getState()).toMatchObject({ leftText: '<a><b/></a>', rightText: '<fruit color="red>' });
   useTextStore.getState().setRightText('<x><y/></x>');
   await choose(user, "Original", "Format XML");
   expect(useTextStore.getState()).toMatchObject({ leftText: '<a>\n  <b/>\n</a>', rightText: '<x>\n  <y/>\n</x>' });

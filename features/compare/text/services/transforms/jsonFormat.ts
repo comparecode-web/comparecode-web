@@ -169,7 +169,9 @@ function sortMembers(root: JsonNode): void {
   const pending: JsonNode[] = [root];
   while (pending.length) {
     const node = pending.pop()!;
-    if (node.kind === "array") pending.push(...node.items);
+    if (node.kind === "array") {
+      for (const item of node.items) pending.push(item);
+    }
     else if (node.kind === "object") {
       node.members.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
       for (const member of node.members) pending.push(member.value);
@@ -217,9 +219,10 @@ function serialize(root: JsonNode, indent: string | null, lineEnding: string): s
 }
 
 function finish(source: string, root: JsonNode, duplicates: number, indent: string | null): JsonTransformResult {
-  const lineEnding = source.includes("\r\n") ? "\r\n" : "\n";
+  const lineEnding = source.match(/\r\n|\r|\n/u)?.[0] ?? "\n";
   const trailing = indent !== null && /(?:\r\n|\r|\n)\s*$/u.test(source) ? lineEnding : "";
   const text = serialize(root, indent, lineEnding) + trailing;
+  if (text.length > JSON_OUTPUT_LIMIT) throw new TextTransformError("The formatted JSON would be larger than 20 MB.");
   return duplicates
     ? { text, warning: duplicates === 1 ? "The JSON contains a duplicate property name. Both values are kept." : `The JSON contains ${duplicates} duplicate property names. All values are kept.` }
     : { text };
