@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatXml, XML_INPUT_LIMIT } from "./xmlFormat";
-import { TextTransformError } from "./textTransforms";
+import { TextTransformError } from "./types";
 
 describe("XML formatting", () => {
   it("indents XML while preserving attribute lexemes, namespaces and order", () => {
@@ -27,7 +27,7 @@ describe("XML formatting", () => {
     expect(formatXml('<parsererror><child/></parsererror>').text).toBe('<parsererror>\n  <child/>\n</parsererror>');
   });
 
-  it.each(['', '<root>', '<a/><b/>', '<a bad="x></a>', '<a>&unknown;</a>', '<a><b></a>', '<a><!-- broken</a>'])('rejects invalid XML %j', source => {
+  it.each(['', 'lorem ipsum', '<fruit', '<fruit color="red></fruit>', '<fruit><!-- broken</fruit>', '<fruit><![CDATA[broken</fruit>', '<?xml version="1.0"'])('rejects unrecognizable or unterminated XML %j', source => {
     expect(() => formatXml(source)).toThrow(TextTransformError);
     expect(() => formatXml(source)).toThrow(/Invalid XML/);
   });
@@ -38,8 +38,34 @@ describe("XML formatting", () => {
     expect(() => formatXml('<a>'.repeat(depth) + '<b/>'.repeat(55_000) + '</a>'.repeat(depth))).toThrow('The formatted XML would be larger than 20 MB.');
   });
 
-  it("rejects entity declarations before expansion while preserving declaration-like CDATA", () => {
-    expect(() => formatXml('<!DOCTYPE r [<!ENTITY x "expanded">]><r>&x;</r>')).toThrow('XML entity declarations are not supported.');
+  it("preserves entity declarations and references without expansion", () => {
+    expect(formatXml('<!DOCTYPE fruit [<!ENTITY name "apple">]><fruit>&name;</fruit>').text).toBe('<!DOCTYPE fruit [<!ENTITY name "apple">]>\n<fruit>&name;</fruit>');
+    expect(formatXml('<!DOCTYPE fruit SYSTEM "https://example.invalid/fruit.dtd"><fruit>&unknown;</fruit>').text).toBe('<!DOCTYPE fruit SYSTEM "https://example.invalid/fruit.dtd">\n<fruit>&unknown;</fruit>');
     expect(formatXml('<r><![CDATA[<!ENTITY x "raw">]]></r>').text).toBe('<r><![CDATA[<!ENTITY x "raw">]]></r>');
+  });
+
+  it.each([
+    ['<fruit color=""red""><name>apple</name></fruit>', '<fruit color=""red"">\n  <name>apple</name>\n</fruit>'],
+    ['<fruit label=""red > green"" empty=""><name>apple</name></fruit>', '<fruit label=""red > green"" empty="">\n  <name>apple</name>\n</fruit>'],
+    ['<fruit color="""" other=""><name>apple</name></fruit>', '<fruit color="""" other="">\n  <name>apple</name>\n</fruit>'],
+    ['<fruit>apple</fruit><fruit>pear</fruit>', '<fruit>apple</fruit>\n<fruit>pear</fruit>'],
+    ['<fruits><fruit></fruits>', '<fruits>\n  <fruit>\n</fruits>'],
+    ['<fruits><fruit/>', '<fruits>\n  <fruit/>'],
+    ['<fruits><fruit/></pear></fruits>', '<fruits>\n  <fruit/>\n  </pear>\n</fruits>'],
+    ['<fruits>\u00a0 <fruit>apple</fruit>\u00a0 </fruits>', '<fruits>\n  <fruit>apple</fruit>\n</fruits>'],
+    ['<fruits>\r<fruit/>\r</fruits>\r', '<fruits>\r  <fruit/>\r</fruits>\r'],
+  ])("formats recognizable markup without repairing its content %j", (source, expected) => {
+    expect(formatXml(source).text).toBe(expected);
+    expect(formatXml(expected).text).toBe(expected);
+  });
+
+  it("ignores xml:space text inside other attributes", () => {
+    expect(formatXml('<fruits label=\'xml:space="preserve"\'><fruit/></fruits>').text).toBe('<fruits label=\'xml:space="preserve"\'>\n  <fruit/>\n</fruits>');
+    expect(formatXml('<fruits xml:space="&#112;reserve"> <fruit/> </fruits>').text).toBe('<fruits xml:space="&#112;reserve"> <fruit/> </fruits>');
+  });
+
+  it("preserves meaningful text outside elements", () => {
+    const source = 'Lorem <fruit>apple</fruit> ipsum';
+    expect(formatXml(source).text).toBe(source);
   });
 });

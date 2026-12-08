@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MarkdownToolbar } from "@/features/markdown/components/MarkdownToolbar";
+import { formatJson } from "@/services/formatting/jsonFormat";
+import { formatXml } from "@/services/formatting/xmlFormat";
 
 function renderToolbar(overrides: Partial<Parameters<typeof MarkdownToolbar>[0]> = {}) {
   const props = {
@@ -18,6 +20,19 @@ function renderToolbar(overrides: Partial<Parameters<typeof MarkdownToolbar>[0]>
 }
 
 describe("MarkdownToolbar", () => {
+  it("offers the shared JSON and XML formatters", async () => {
+    const user = userEvent.setup();
+    const onTextFormat = vi.fn();
+    renderToolbar({ onTextFormat });
+    await user.click(screen.getByRole("button", { name: "Format code" }));
+    expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Format JSON", "Format XML", "Advanced JSON..."]);
+    await user.click(screen.getByRole("menuitem", { name: "Format JSON" }));
+    expect(onTextFormat).toHaveBeenLastCalledWith(formatJson);
+    await user.click(screen.getByRole("button", { name: "Format code" }));
+    await user.click(screen.getByRole("menuitem", { name: "Format XML" }));
+    expect(onTextFormat).toHaveBeenLastCalledWith(formatXml);
+  });
+
   it("chooses heading levels from one heading menu and marks the current level", async () => {
     const user = userEvent.setup();
     const props = renderToolbar({ getHeadingLevel: () => 2 });
