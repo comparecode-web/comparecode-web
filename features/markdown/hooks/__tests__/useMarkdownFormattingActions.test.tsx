@@ -1,7 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { applyMarkdownEditResult } from "@/features/markdown/hooks/useMarkdownFormattingActions";
+import { beforeEach, describe, expect, it } from "vitest";
+import { applyMarkdownEditResult, useMarkdownFormattingActions } from "@/features/markdown/hooks/useMarkdownFormattingActions";
+import { useMarkdownStore } from "@/features/markdown/store/useMarkdownStore";
+import { useToastStore } from "@/store/useToastStore";
+import { formatJson } from "@/services/formatting/jsonFormat";
+import { formatXml } from "@/services/formatting/xmlFormat";
+import type { TextFormatter } from "@/services/formatting/types";
 
 function Editor({ onReady }: { onReady: (setValue: (value: string) => void) => void }) {
   const [value, setValue] = useState("first\nsecond\nthird");
@@ -25,5 +30,71 @@ describe("applyMarkdownEditResult", () => {
       expect(textarea.scrollLeft).toBe(8);
       expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([9, 15]);
     });
+  });
+});
+
+function FormattingEditor() {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const value = useMarkdownStore(state => state.markdownText);
+  const onChange = useMarkdownStore(state => state.setMarkdownText);
+  const { applyTextFormat } = useMarkdownFormattingActions({ textareaRef, onChange });
+  const button = (label: string, format: TextFormatter) => <button onClick={() => applyTextFormat(format)}>{label}</button>;
+  return <>
+    <textarea ref={textareaRef} aria-label="Editor" value={value} onChange={event => onChange(event.target.value)} />
+    {button("JSON", formatJson)}
+    {button("XML", formatXml)}
+  </>;
+}
+
+describe("Markdown structured text actions", () => {
+  beforeEach(() => {
+    useMarkdownStore.setState({ markdownText: "", isLoaded: true, past: [], future: [], pendingUndoValue: null, canUndo: false, canRedo: false });
+    useToastStore.setState({ activeToasts: [], queuedToasts: [] });
+  });
+
+  it("creates one undo step and preserves the scroll position and resulting selection", () => {
+    const source = '# Fruit\n\n```json\n{"fruit":"apple"}\n```';
+    useMarkdownStore.setState({ markdownText: source });
+    render(<FormattingEditor />);
+    const textarea = screen.getByRole("textbox", { name: "Editor" }) as HTMLTextAreaElement;
+    const cursor = source.indexOf("apple");
+    textarea.setSelectionRange(cursor, cursor + 2);
+    textarea.scrollTop = 120;
+    textarea.scrollLeft = 8;
+    act(() => screen.getByRole("button", { name: "JSON" }).click());
+    const expected = '# Fruit\n\n```json\n{\n  "fruit": "apple"\n}\n```';
+    expect(textarea.value).toBe(expected);
+    expect([textarea.scrollTop, textarea.scrollLeft]).toEqual([120, 8]);
+    expect(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)).toBe('{\n  "fruit": "apple"\n}');
+    expect(useMarkdownStore.getState().past).toEqual([source]);
+    act(() => useMarkdownStore.getState().undoMarkdownText());
+    expect(textarea.value).toBe(source);
+    act(() => useMarkdownStore.getState().redoMarkdownText());
+    expect(textarea.value).toBe(expected);
+  });
+
+  it("leaves text, undo state and selection intact after a formatting error", () => {
+    const source = '# Fruit\n\n{"fruit":"apple",}';
+    useMarkdownStore.setState({ markdownText: source });
+    render(<FormattingEditor />);
+    const textarea = screen.getByRole("textbox", { name: "Editor" }) as HTMLTextAreaElement;
+    const cursor = source.indexOf("apple");
+    textarea.setSelectionRange(cursor, cursor + 2);
+    act(() => screen.getByRole("button", { name: "JSON" }).click());
+    expect(textarea.value).toBe(source);
+    expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([cursor, cursor + 2]);
+    expect(useMarkdownStore.getState().past).toEqual([]);
+    expect(useToastStore.getState().activeToasts[0].message).toContain("trailing commas");
+  });
+
+  it("reports duplicate keys even if the selected text is already formatted", () => {
+    const source = '{\n  "fruit": "apple",\n  "fruit": "pear"\n}';
+    useMarkdownStore.setState({ markdownText: source });
+    render(<FormattingEditor />);
+    const textarea = screen.getByRole("textbox", { name: "Editor" }) as HTMLTextAreaElement;
+    textarea.setSelectionRange(0, source.length);
+    act(() => screen.getByRole("button", { name: "JSON" }).click());
+    expect(useToastStore.getState().activeToasts[0].message).toContain("duplicate property name");
+    expect(useMarkdownStore.getState().past).toEqual([]);
   });
 });

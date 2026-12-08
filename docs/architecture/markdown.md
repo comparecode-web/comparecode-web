@@ -75,6 +75,14 @@ The Markdown content appearance lives in one static CSS string, `styles/markdown
 - Formatting, indentation, and list continuation use the `operation` history mode: pending typing is committed first, then the operation is one separate undo step. The new line and its inserted marker are one step.
 - The toolbar groups headings (Paragraph and Heading 1 to 6, with the current level marked), case (Title case, Uppercase, Lowercase), and alignment into menus. Tables use an 8 by 8 size grid plus custom dimensions. The Insert menu adds inline or block math, terminal blocks, collapsible sections, footnotes, and tested Mermaid templates.
 
+### JSON and XML formatting
+
+The Format code menu uses the root `services/formatting` JSON and XML formatters and the same `components/formatting/AdvancedJsonDialog.tsx` as Text Compare. The normal JSON action always uses two spaces. Advanced JSON offers indentation, minification and recursive key sorting without changing that default.
+
+`markdownTextFormatting.ts` owns target resolution. A nonempty selection expands to complete touched source lines using `getTouchedLineRange`. A selection ending at the start of the next line excludes that line. With no selection, the current code block is formatted, or the current source line when outside code. There is no automatic whole-document fallback. The existing remark parser identifies code blocks, including nested list and quote containers, indented code, longer fences, tilde fences and unclosed fences. A selection containing one code block's fence lines formats only the selected body lines. Selections crossing multiple fenced code blocks or prose outside a fenced block are rejected. Plain selected JSON or XML remains a fragment even when Markdown parses its inner indentation as code. Fence markers, info strings, container prefixes and all text outside the target remain intact. Missing JSON structure is never inferred from unselected lines.
+
+`useMarkdownFormattingActions` applies a successful result through `applyMarkdownEditResult` as one `operation` history step. The replacement remains selected, editor focus returns without scrolling, and scroll offsets are restored. Failures leave text, selection and history unchanged and show a toast. Duplicate property warnings are shown even when formatting would not change the text. No rendering, sanitization or persistence contract changes are involved.
+
 ## Outline
 
 The Outline is a right-side panel of `ToolWorkspaceShell`, beside Markdown history, with one panel open at a time. It lists the headings from `markdownDocument.ts` as an indented list, highlights the section at the top of the preview, and on click scrolls the preview and moves the editor caret to the heading line. `markdownTextareaPosition.ts` measures wrapped lines with a mirror element. Copy table of contents writes a GitHub-compatible list of level 2 to 4 headings. Its content renders only while the panel is open.
@@ -135,6 +143,8 @@ Preserve selection and focus after formatting, undo/redo checkpoints, split resi
 Options opens above the editor in the shell's scrollable details area. The icon-labelled Editor/Split/Preview selection bar appears in the compact toolbar with details closed and moves into Layout when open. Outline and session history open from the icons beside Options in an animated, non-modal right sidebar. The toolbar and editor/preview subtree stay mounted when shell controls change. The mobile view uses its available container width rather than the viewport width, preventing overflow beside application navigation. The `O` shortcut opens Options and respects tool controls and modal navigation. See [Workspace UI](workspace-ui.md).
 
 ## Validation Map
+
+- JSON/XML target resolution and container preservation: `features/markdown/services/__tests__/markdownTextFormatting.test.ts`. Shared formatter contracts: `services/formatting/*.test.ts`. `tests/browser/markdown-formatting.pw.ts` covers partial selections, line boundaries, code blocks, both normal and advanced formatting, keyboard focus, undo/redo and scrolling at desktop and mobile sizes. `tests/browser/text-formatting.pw.ts` verifies the shared extraction keeps Text Compare behavior intact.
 
 - Formatting, smart editing, preprocessing, sanitization, frontmatter, paste, import, soft breaks, document processing, slugs, export helpers, or diagram helpers: run the focused service tests under `features/markdown/services/__tests__`.
 - Content, history, or UI state: run the store tests under `features/markdown/store/__tests__`.

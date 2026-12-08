@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatXml, XML_INPUT_LIMIT } from "./xmlFormat";
-import { TextTransformError } from "./textTransforms";
+import { TextTransformError } from "./types";
 
 describe("XML formatting", () => {
   it("indents XML while preserving attribute lexemes, namespaces and order", () => {

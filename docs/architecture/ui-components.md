@@ -32,6 +32,8 @@ Solid fills use the theme content tokens from the [theming contract](theming.md)
 
 ## Composition and overrides
 
+`components/formatting/AdvancedJsonDialog.tsx` is shared by Text Compare and Markdown. It composes Dialog, DialogHeader, FormField, SelectDropdown and Button for JSON indentation, minification and sorting. Callers own the target and editing history. It closes the modal before invoking the formatter callback so the original editor is available for focus and undo handling.
+
 Home, Settings, History and QR use `PageContent` for the same `max-w-7xl` centered container, responsive `p-3 sm:p-5 lg:p-7` gutters, scroll styling and stable scrollbar space. Do not add a parallel page-width or gutter rule in Home CSS. Home's inner container queries control its cards, heading and FAQ using the space remaining inside the shared gutters.
 
 `controlStyles.ts` also owns `linkColors` and `linkIcon` for native links. The `neutral` palette follows theme text colors; `support` uses the theme `support-heart` color with its `support-heart-hover` state for hover and keyboard focus. Apply the palette to the link so its text and SVG icons inherit the same color. Home and sidebar project links share the `linkIcon` 1.25rem size; consumers own their surrounding layout.

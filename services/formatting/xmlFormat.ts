@@ -1,4 +1,4 @@
-import { TextTransformError } from "./textTransforms";
+import { TextTransformError } from "./types";
 
 export const XML_INPUT_LIMIT = 5 * 1024 * 1024;
 export const XML_OUTPUT_LIMIT = 20 * 1024 * 1024;

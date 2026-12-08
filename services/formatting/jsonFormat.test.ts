@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatJson, JSON_INPUT_LIMIT, minifyJson, sortJsonKeys } from "./jsonFormat";
-import { TextTransformError } from "./textTransforms";
+import { TextTransformError } from "./types";
 
 const errorOf = (run: () => unknown) => {
   try {

@@ -1,4 +1,4 @@
-import { TextTransformError } from "./textTransforms";
+import { TextTransformError } from "./types";
 
 export type JsonIndent = "2" | "4" | "tab";
 

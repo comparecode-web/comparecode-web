@@ -4,6 +4,9 @@ import type { MarkdownFormatAction } from "@/features/markdown/types/markdown";
 import type { MarkdownHistoryMode } from "@/features/markdown/store/useMarkdownStore";
 import { applyMarkdownEditorCommand, type MarkdownCommandResult } from "@/features/markdown/services/markdownEditorCommands";
 import type { MarkdownMermaidTemplateId } from "@/features/markdown/services/markdownMermaidTemplates";
+import { formatMarkdownText } from "@/features/markdown/services/markdownTextFormatting";
+import { TextTransformError, type TextFormatter } from "@/services/formatting/types";
+import { useToastStore } from "@/store/useToastStore";
 
 export interface MarkdownFormatOptions {
   tableRows?: number;
@@ -59,5 +62,22 @@ export function useMarkdownFormattingActions({ textareaRef, onChange }: Formatti
     applyMarkdownEditResult(textarea, result, onChange);
   }, [onChange, textareaRef]);
 
-  return { applyFormat };
+  const applyTextFormat = useCallback((format: TextFormatter) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const pushToast = useToastStore.getState().pushToast;
+    try {
+      const result = formatMarkdownText(textarea.value, textarea.selectionStart, textarea.selectionEnd, format);
+      if (result.warning) pushToast({ message: result.warning, tone: "warning", dedupeKey: result.warning });
+      if (result.value === textarea.value) {
+        if (!result.warning) pushToast({ message: "The text is already in this form.", tone: "info", dedupeKey: "markdown-format-unchanged" });
+        return;
+      }
+      applyMarkdownEditResult(textarea, result, onChange);
+    } catch (error) {
+      pushToast({ message: error instanceof TextTransformError ? error.message : "The text could not be formatted.", tone: "error" });
+    }
+  }, [onChange, textareaRef]);
+
+  return { applyFormat, applyTextFormat };
 }

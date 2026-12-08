@@ -2,7 +2,7 @@ import { RefObject, useCallback } from "react";
 import { useEditorStore } from "@/features/compare/text/store/useTextStore";
 import { useEditorUIStore } from "@/features/compare/text/store/useTextUIStore";
 import { useToastStore } from "@/store/useToastStore";
-import { TextTransformError } from "@/features/compare/text/services/transforms/textTransforms";
+import { TextTransformError } from "@/services/formatting/types";
 
 export type TransformSide = "left" | "right";
 export type TransformTarget = TransformSide | "both";

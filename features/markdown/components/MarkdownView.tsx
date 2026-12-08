@@ -76,7 +76,7 @@ export function MarkdownView() {
 
   useOptionsPanelShortcut(toggleOptionsPanel);
 
-  const { applyFormat } = useMarkdownFormattingActions({
+  const { applyFormat, applyTextFormat } = useMarkdownFormattingActions({
     textareaRef,
     onChange: setMarkdownText
   });
@@ -127,6 +127,7 @@ export function MarkdownView() {
     >
       <MarkdownToolbar
         onFormat={applyFormat}
+        onTextFormat={applyTextFormat}
         onUndo={undoMarkdownText}
         onRedo={redoMarkdownText}
         canUndo={canUndo}

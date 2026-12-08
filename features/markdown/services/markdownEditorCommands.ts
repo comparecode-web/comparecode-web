@@ -132,9 +132,9 @@ function toLowerCase(text: string): string {
   return text.toLowerCase();
 }
 
-function getTouchedLineRange(value: string, start: number, end: number): TextRange {
+export function getTouchedLineRange(value: string, start: number, end: number): TextRange {
   const effectiveEnd = end > start && value[end - 1] === "\n" ? end - 1 : end;
-  const lineStart = value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+  const lineStart = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
   const lineEndIndex = value.indexOf("\n", effectiveEnd);
   const lineEnd = lineEndIndex === -1 ? value.length : lineEndIndex;
 
