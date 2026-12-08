@@ -6,6 +6,8 @@ Add entries under "Unreleased" in the same commit as the change. Use the categor
 
 ## Unreleased
 
+## 2026-12-08
+
 ### Added
 
 - **Markdown:** Format JSON or XML in complete selected lines, the current code block or the current line, preserving surrounding Markdown and supporting undo. Advanced JSON adds indentation choices, minification and key sorting. Content that cannot be formatted stays unchanged with a neutral notice.
