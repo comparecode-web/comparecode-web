@@ -75,6 +75,34 @@ describe("Markdown text formatting", () => {
     expect(formatMarkdownText(value, cursor, cursor + 1, formatXml).value).toBe('```xml\n<fruit color=""red"">\n  <name>apple</name>\n</fruit>\n```');
   });
 
+  it.each([
+    ['-     {"fruit":"apple"}', '-     {\n        "fruit": "apple"\n      }'],
+    ['1.     {"fruit":"apple"}', '1.     {\n         "fruit": "apple"\n       }'],
+    ['> -     {"fruit":"apple"}', '> -     {\n>         "fruit": "apple"\n>       }'],
+    ['- -     {"fruit":"apple"}', '- -     {\n          "fruit": "apple"\n        }'],
+  ])("keeps one list item when indented code starts beside its marker %j", (value, expected) => {
+    const cursor = value.indexOf("apple");
+    const result = formatMarkdownText(value, cursor, cursor, formatJson);
+    expect(result.value).toBe(expected);
+    expect(formatMarkdownText(result.value, result.selectionStart, result.selectionEnd, formatJson).value).toBe(expected);
+  });
+
+  it.each(["```", "~~~"])("keeps a comment ending in %s inside an unclosed code block", fence => {
+    const value = `${fence}json\n{"fruit":"apple"}\n// ${fence}`;
+    const cursor = value.indexOf("apple");
+    expect(() => formatMarkdownText(value, cursor, cursor, formatJson)).toThrow("comments are not allowed");
+  });
+
+  it("keeps an XML comment containing a fence marker in the formatting target", () => {
+    const value = '```xml\n<fruit><name>apple</name></fruit>\n<!-- ```';
+    const cursor = value.indexOf("apple");
+    expect(() => formatMarkdownText(value, cursor, cursor, formatXml)).toThrow("unterminated markup");
+  });
+
+  it.each(['```json\n```', '```json\n\n```', '```json\n'])("finds no content to format in an empty code block %j", value => {
+    expect(() => formatMarkdownText(value, 0, 0, formatJson)).toThrow("There is no code to format");
+  });
+
   it("preserves mixed XML text when a plain fragment has surrounding indentation", () => {
     const value = '  <p>Lorem\n    <b>ipsum</b> dolor.\n  </p>';
     expect(formatMarkdownText(value, 1, value.length - 1, formatXml).value).toBe(value);

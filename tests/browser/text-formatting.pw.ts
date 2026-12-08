@@ -36,7 +36,8 @@ test("XML preserves fragments and missing tags but rejects unterminated markup a
   await page.getByRole("menuitem", { name: "Format XML", exact: true }).click();
   await expect(original(page)).toHaveValue(source);
   await expect(modified(page)).toHaveValue('<fruit color="red>');
-  await expect(page.getByText("Invalid XML: unterminated attribute value.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Text unchanged. This content could not be formatted.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Invalid XML/)).toHaveCount(0);
   await modified(page).fill('<fruits><fruit></fruits>');
   await choose(page, "Format XML");
   await expect(original(page)).toHaveValue('<fruits>\n  <fruit/>\n</fruits>\n<fruit>\n  <name>pear</name>');
@@ -69,5 +70,6 @@ test("JSON rejects trailing commas without replacing either input", async ({ pag
   await page.getByRole("menuitem", { name: "Format JSON", exact: true }).click();
   await expect(original(page)).toHaveValue('{"fruit":"apple"}');
   await expect(modified(page)).toHaveValue('{"fruit":"pear",}');
-  await expect(page.getByText(/Invalid JSON.*trailing commas/)).toBeVisible();
+  await expect(page.getByText("Text unchanged. This content could not be formatted.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Invalid JSON/)).toHaveCount(0);
 });

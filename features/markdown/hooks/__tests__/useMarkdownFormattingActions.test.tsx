@@ -7,6 +7,7 @@ import { useToastStore } from "@/store/useToastStore";
 import { formatJson } from "@/services/formatting/jsonFormat";
 import { formatXml } from "@/services/formatting/xmlFormat";
 import type { TextFormatter } from "@/services/formatting/types";
+import { FORMAT_UNCHANGED_MESSAGE } from "@/services/formatting/textFormats";
 
 function Editor({ onReady }: { onReady: (setValue: (value: string) => void) => void }) {
   const [value, setValue] = useState("first\nsecond\nthird");
@@ -73,7 +74,7 @@ describe("Markdown structured text actions", () => {
     expect(textarea.value).toBe(expected);
   });
 
-  it("leaves text, undo state and selection intact after a formatting error", () => {
+  it("leaves text, undo state and selection intact when formatting cannot be applied", () => {
     const source = '# Fruit\n\n{"fruit":"apple",}';
     useMarkdownStore.setState({ markdownText: source });
     render(<FormattingEditor />);
@@ -84,7 +85,34 @@ describe("Markdown structured text actions", () => {
     expect(textarea.value).toBe(source);
     expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([cursor, cursor + 2]);
     expect(useMarkdownStore.getState().past).toEqual([]);
-    expect(useToastStore.getState().activeToasts[0].message).toContain("trailing commas");
+    expect(useToastStore.getState().activeToasts[0]).toMatchObject({ message: FORMAT_UNCHANGED_MESSAGE, tone: "info" });
+    expect(useToastStore.getState().activeToasts.some(toast => toast.tone === "error")).toBe(false);
+  });
+
+  it("keeps all content in an unclosed block and gives a neutral response without an undo entry", () => {
+    const source = '```json\n{"fruit":"apple"}\n// ```';
+    useMarkdownStore.setState({ markdownText: source });
+    render(<FormattingEditor />);
+    const textarea = screen.getByRole("textbox", { name: "Editor" }) as HTMLTextAreaElement;
+    const cursor = source.indexOf("apple");
+    textarea.setSelectionRange(cursor, cursor);
+    act(() => screen.getByRole("button", { name: "JSON" }).click());
+    expect(textarea.value).toBe(source);
+    expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([cursor, cursor]);
+    expect(useMarkdownStore.getState().past).toEqual([]);
+    expect(useToastStore.getState().activeToasts[0]).toMatchObject({ message: FORMAT_UNCHANGED_MESSAGE, tone: "info" });
+  });
+
+  it("keeps empty code blocks unchanged with a neutral response", () => {
+    const source = '```xml\n```';
+    useMarkdownStore.setState({ markdownText: source });
+    render(<FormattingEditor />);
+    const textarea = screen.getByRole("textbox", { name: "Editor" }) as HTMLTextAreaElement;
+    textarea.setSelectionRange(0, 0);
+    act(() => screen.getByRole("button", { name: "XML" }).click());
+    expect(textarea.value).toBe(source);
+    expect(useMarkdownStore.getState().past).toEqual([]);
+    expect(useToastStore.getState().activeToasts[0]).toMatchObject({ message: FORMAT_UNCHANGED_MESSAGE, tone: "info" });
   });
 
   it("reports duplicate keys even if the selected text is already formatted", () => {

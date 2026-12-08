@@ -2,7 +2,7 @@ import { RefObject, useCallback } from "react";
 import { useEditorStore } from "@/features/compare/text/store/useTextStore";
 import { useEditorUIStore } from "@/features/compare/text/store/useTextUIStore";
 import { useToastStore } from "@/store/useToastStore";
-import { TextTransformError } from "@/services/formatting/types";
+import { FORMAT_UNCHANGED_MESSAGE } from "@/services/formatting/textFormats";
 
 export type TransformSide = "left" | "right";
 export type TransformTarget = TransformSide | "both";
@@ -38,8 +38,8 @@ export function useTextTransforms(textareas: Record<TransformSide, RefObject<HTM
         next[side] = typeof output === "string" ? output : output.text;
         if (typeof output !== "string" && output.warning) warnings.add(output.warning);
       }
-    } catch (error) {
-      pushToast({ message: error instanceof TextTransformError ? error.message : "The text could not be transformed.", tone: "error" });
+    } catch {
+      pushToast({ message: FORMAT_UNCHANGED_MESSAGE, tone: "info", dedupeKey: "format-unavailable" });
       return;
     }
     const changed = sides.filter((side) => next[side] !== current[side]);

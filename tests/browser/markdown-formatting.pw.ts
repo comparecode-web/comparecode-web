@@ -85,11 +85,12 @@ test("rejects incomplete JSON and a selection crossing Markdown blocks without c
   await prepare(page, source, source.indexOf("fruit"), source.indexOf("fruit") + 2);
   await choose(page, "Format JSON");
   await expect(editor(page)).toHaveValue(source);
-  await expect(page.getByText(/Invalid JSON/)).toBeVisible();
+  await expect(page.getByText("Text unchanged. This content could not be formatted.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Invalid JSON/)).toHaveCount(0);
   await editor(page).evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(0, element.value.length));
   await choose(page, "Format JSON");
   await expect(editor(page)).toHaveValue(source);
-  await expect(page.getByText("Select one JSON or XML fragment, or the contents of one code block.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Text unchanged. This content could not be formatted.", { exact: true })).toBeVisible();
 });
 
 test("formatting keeps the editor scrolled to the working area", async ({ page }) => {
@@ -101,4 +102,33 @@ test("formatting keeps the editor scrolled to the working area", async ({ page }
   await choose(page, "Format JSON");
   await expect(editor(page)).toHaveValue(source.replace('{"fruit":"apple"}', '{\n  "fruit": "apple"\n}'));
   await expect.poll(() => editor(page).evaluate(element => element.scrollTop)).toBe(before);
+});
+
+for (const marker of ["-", "1."]) {
+  test(`keeps one ${marker} list item when indented code starts on the marker line`, async ({ page }) => {
+    const source = `${marker}     {"fruit":"apple"}`;
+    const prefix = " ".repeat(marker.length + 5);
+    await prepare(page, source, source.indexOf("apple"));
+    await expect(page.locator("article li")).toHaveCount(1);
+    await choose(page, "Format JSON");
+    await expect(editor(page)).toHaveValue(`${marker}     {\n${prefix}  "fruit": "apple"\n${prefix}}`);
+    await expect(page.locator("article li")).toHaveCount(1);
+    await expect(page.locator("article li code")).toContainText('"fruit": "apple"');
+    await expect(editor(page)).toBeFocused();
+    await editor(page).press("ControlOrMeta+z");
+    await expect(editor(page)).toHaveValue(source);
+    await expect(page.locator("article li")).toHaveCount(1);
+  });
+}
+
+test("keeps a false closing fence inside the code and gives a neutral response", async ({ page }) => {
+  const source = '```json\n{"fruit":"apple"}\n// ```';
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await prepare(page, source, source.indexOf("apple"));
+  await choose(page, "Format JSON");
+  await expect(editor(page)).toHaveValue(source);
+  await expect(page.getByText("Text unchanged. This content could not be formatted.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Invalid JSON/)).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

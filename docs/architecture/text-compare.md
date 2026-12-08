@@ -55,6 +55,8 @@ The root `services/formatting/xmlFormat.ts` uses a lexical scanner to format rec
 
 `ComparisonToolbar` uses equal left and right grid tracks around Swap, aligning it with the comparison midpoint. Export and Clear share the right track in wide workspace containers and move to a full-width second row when space is limited.
 
+If formatting cannot be applied, neither selected side is changed. The editor catches the internal formatting failure and displays the shared `FORMAT_UNCHANGED_MESSAGE` as an informational toast without exposing a technical parser error. JSON validation and XML scanning remain strict about the syntax they require, and neither editor repairs or discards unformattable content.
+
 `services/textExport.ts` exports exact source strings as separate UTF-8 TXT files and creates a local, paginated side-by-side PDF from the active `ComparisonResult`. It uses the canonical split row ordering and browser Canvas text rendering for Unicode, fragment highlights, gray opposing empty areas, and moved-section borders and labels. `services/pdfDocument.ts` writes a small PDF wrapper around the rendered JPEG pages without a PDF dependency. PDF pages are visual images rather than selectable text; TXT preserves the exact source text. Tabs display as four spaces in the PDF. The export dialog is owned by `components/diff/ExportDialog.tsx`; PDF requires a current comparison, while each TXT action requires content on its own side. Downloads never send content to a server.
 
 - `store/useTextStore.ts` is the canonical owner of input text, comparison results, selected blocks, merge state, and the active text-history session.

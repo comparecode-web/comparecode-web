@@ -5,7 +5,8 @@ import type { MarkdownHistoryMode } from "@/features/markdown/store/useMarkdownS
 import { applyMarkdownEditorCommand, type MarkdownCommandResult } from "@/features/markdown/services/markdownEditorCommands";
 import type { MarkdownMermaidTemplateId } from "@/features/markdown/services/markdownMermaidTemplates";
 import { formatMarkdownText } from "@/features/markdown/services/markdownTextFormatting";
-import { TextTransformError, type TextFormatter } from "@/services/formatting/types";
+import type { TextFormatter } from "@/services/formatting/types";
+import { FORMAT_UNCHANGED_MESSAGE } from "@/services/formatting/textFormats";
 import { useToastStore } from "@/store/useToastStore";
 
 export interface MarkdownFormatOptions {
@@ -74,8 +75,8 @@ export function useMarkdownFormattingActions({ textareaRef, onChange }: Formatti
         return;
       }
       applyMarkdownEditResult(textarea, result, onChange);
-    } catch (error) {
-      pushToast({ message: error instanceof TextTransformError ? error.message : "The text could not be formatted.", tone: "error" });
+    } catch {
+      pushToast({ message: FORMAT_UNCHANGED_MESSAGE, tone: "info", dedupeKey: "format-unavailable" });
     }
   }, [onChange, textareaRef]);
 

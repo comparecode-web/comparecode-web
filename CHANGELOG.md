@@ -8,9 +8,11 @@ Add entries under "Unreleased" in the same commit as the change. Use the categor
 
 ### Added
 
-- **Markdown:** Format JSON or XML in complete selected lines, the current code block or the current line, preserving surrounding Markdown and supporting undo. Advanced JSON adds indentation choices, minification and key sorting.
+- **Markdown:** Format JSON or XML in complete selected lines, the current code block or the current line, preserving surrounding Markdown and supporting undo. Advanced JSON adds indentation choices, minification and key sorting. Content that cannot be formatted stays unchanged with a neutral notice.
 
 ### Changed
+
+- **Text compare:** Content that cannot be formatted stays unchanged with a neutral notice instead of a technical parser error.
 
 - **Text compare:** XML formatting accepts recognizable markup with doubled attribute quotes, multiple roots or missing closing tags, preserving original content without repairing it or expanding entities.
 

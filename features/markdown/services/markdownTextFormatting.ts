@@ -39,15 +39,13 @@ function getCodeRanges(value: string, lines: SourceLine[]): CodeRange[] {
     const first = node.position.start.line - 1;
     const last = node.position.end.line - 1;
     const opening = /^(`{3,}|~{3,})/u.exec(value.slice(node.position.start.offset, lines[first].end));
-    const closing = opening && /(?:^|[\t >])(`{3,}|~{3,})[\t ]*$/u.exec(lines[last].text);
-    const hasClosing = closing && last > first && closing[1][0] === opening![1][0] && closing[1].length >= opening![1].length;
-    const values = (node.value ?? "").split("\n");
+    const values = node.value ? node.value.split("\n") : [];
     const contentFirst = first + (opening ? 1 : 0);
     ranges.push({
       fenced: opening !== null,
       first, last,
       contentFirst,
-      contentLast: Math.min(last - (hasClosing ? 1 : 0), contentFirst + values.length - 1),
+      contentLast: Math.min(last, contentFirst + values.length - 1),
       values
     });
   }
@@ -102,7 +100,9 @@ export function formatMarkdownText(value: string, start: number, end: number, fo
   }
   const lineEnding = value.match(/\r\n|\n/u)?.[0] ?? "\n";
   const result = format(content.join(lineEnding));
-  const replacement = result.text.split(/\r\n|\r|\n/u).map(line => prefix + line).join(lineEnding);
+  const continuationPrefix = prefix.replace(/(^|[\t >])([-+*]|\d{1,9}[.)])(?=[\t ])/gu,
+    (_, leading: string, marker: string) => leading + " ".repeat(marker.length));
+  const replacement = result.text.split(/\r\n|\r|\n/u).map((line, index) => (index === 0 ? prefix : continuationPrefix) + line).join(lineEnding);
   const rangeStart = lines[first].start;
   const rangeEnd = lines[last].end;
   return {
